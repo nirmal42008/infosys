@@ -1,0 +1,411 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Infosys ESG Dashboard - Mobile</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.0/chart.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/chartjs-plugin-datalabels/2.2.0/chartjs-plugin-datalabels.min.js"></script>
+<style>
+  :root{
+    --green:#2E9E4C;
+    --green-dark:#1E7B34;
+    --green-bg:#EAF7EE;
+    --blue:#0072CE;
+    --blue-bg:#EAF3FB;
+    --gold:#C98A1C;
+    --gold-bg:#FCF2DF;
+    --purple:#7B4FCB;
+    --ink:#22303F;
+    --muted:#68788A;
+    --card:#FFFFFF;
+    --bg:#F5F8F6;
+    --up:#1E9142;
+    --down:#D64545;
+    --radius:14px;
+  }
+  *{box-sizing:border-box; -webkit-tap-highlight-color:transparent;}
+  html{-webkit-text-size-adjust:100%;}
+  body{
+    margin:0;
+    font-family:'Poppins', Arial, sans-serif;
+    background:var(--bg);
+    color:var(--ink);
+    padding-bottom:24px;
+  }
+
+  .header{
+    background:linear-gradient(120deg,#002D72 0%,#0072CE 100%);
+    padding:16px 16px 14px;
+    color:#fff;
+  }
+  .header .titleblock{display:flex; align-items:center; gap:10px; margin-bottom:10px;}
+  .header .leaf{font-size:26px;}
+  .header h1{margin:0; font-size:19px; font-weight:800; letter-spacing:.2px;}
+  .header p{margin:2px 0 0; font-size:11.5px; opacity:.95; font-weight:500;}
+  .header .meta{display:flex; gap:6px; flex-wrap:wrap;}
+  .header .meta div{background:rgba(255,255,255,0.18); border-radius:20px; padding:5px 10px; font-size:10px; font-weight:600; white-space:nowrap;}
+
+  .section-title{
+    font-size:11px; font-weight:800; color:var(--muted); text-transform:uppercase;
+    letter-spacing:.4px; margin:18px 16px 8px;
+  }
+
+  .scorecards{
+    display:grid; grid-template-columns:1fr 1fr; gap:10px; padding:0 16px;
+  }
+  .scorecard{
+    background:var(--card); border-radius:var(--radius); padding:12px 10px;
+    box-shadow:0 2px 8px rgba(34,48,63,0.07);
+    display:flex; flex-direction:column; align-items:center; text-align:center;
+    border:1px solid #ECF1EC;
+  }
+  .scorecard .icon{
+    width:34px;height:34px;border-radius:50%;
+    display:flex;align-items:center;justify-content:center;
+    font-size:16px; margin-bottom:5px;
+  }
+  .scorecard .label{font-size:9.5px; color:var(--muted); font-weight:700; letter-spacing:.2px; text-transform:uppercase; min-height:24px; line-height:1.3;}
+  .scorecard .score{font-size:20px; font-weight:800; color:var(--ink); margin:3px 0;}
+  .scorecard .score small{font-size:11px; font-weight:600; color:var(--muted);}
+  .scorecard .rating{font-size:9.5px; font-weight:700; color:var(--green-dark);}
+  .scorecard .delta{font-size:9px; margin-top:3px; font-weight:700;}
+  .delta.up{color:var(--up);} .delta.down{color:var(--down);}
+
+  .panel{
+    background:var(--card); border-radius:var(--radius); overflow:hidden;
+    box-shadow:0 2px 8px rgba(34,48,63,0.07); border:1px solid #ECF1EC;
+    margin:0 16px 14px;
+  }
+  .panel-header{
+    padding:11px 14px; font-weight:700; font-size:13px; letter-spacing:.2px;
+    display:flex; align-items:center; gap:8px; color:#fff;
+  }
+  .panel-header.env{background:linear-gradient(90deg,var(--green-dark),var(--green));}
+  .panel-header.soc{background:linear-gradient(90deg,#002D72,var(--blue));}
+  .panel-header.gov{background:linear-gradient(90deg,#A06A0E,var(--gold));}
+  .panel-body{padding:14px; display:flex; flex-direction:column; gap:12px;}
+
+  .kpirow{display:grid; grid-template-columns:1fr 1fr; gap:8px;}
+  .kpi{border:1px solid #EEF2EE; background:#FBFCFB; border-radius:10px; padding:9px 10px; text-align:left;}
+  .kpi .t{font-size:9px; color:var(--muted); font-weight:700; text-transform:uppercase; letter-spacing:.1px; min-height:22px; line-height:1.3;}
+  .kpi .v{font-size:16px; font-weight:800; margin-top:2px; color:var(--ink); line-height:1.15;}
+  .kpi .v small{font-size:10px; font-weight:600; color:var(--muted);}
+  .kpi .d{font-size:9px; font-weight:700; margin-top:2px;}
+
+  .chart-title{font-size:9.5px;color:var(--muted);font-weight:700;margin-bottom:6px; text-transform:uppercase; letter-spacing:.1px;}
+  .chart-box{position:relative; height:170px;}
+
+  .donut-box{position:relative; height:160px;}
+  .donut-box canvas{position:relative; z-index:1;}
+  .donut-center{
+    position:absolute; inset:0;
+    display:flex; flex-direction:column; align-items:center; justify-content:center;
+    pointer-events:none; text-align:center; z-index:2;
+  }
+  .donut-center b{font-size:17px; display:block; color:var(--ink); line-height:1.05;}
+  .donut-center span{font-size:9.5px; color:var(--muted);}
+
+  .gauge-panel{background:var(--card); border-radius:var(--radius); border:1px solid #ECF1EC; box-shadow:0 2px 8px rgba(34,48,63,0.07); padding:14px; text-align:center; margin:0 16px 14px;}
+  .gauge-panel h3{margin:0 0 6px 0; font-size:11px; color:var(--muted); text-transform:uppercase; letter-spacing:.2px; font-weight:700;}
+  .gauge-box{position:relative; display:flex; align-items:flex-end; justify-content:center;}
+  .gauge-box .inner{position:relative; width:100%; max-width:260px; aspect-ratio:2/1;}
+  .gauge-box canvas{position:absolute; inset:0; width:100%; height:100%;}
+  .gauge-center{
+    position:absolute; left:0; right:0; bottom:-2px;
+    display:flex; flex-direction:column; align-items:center; justify-content:flex-end;
+    pointer-events:none;
+  }
+  .gauge-center b{font-size:28px; color:var(--ink); display:block; line-height:1;}
+  .gauge-center small{color:var(--muted); font-size:11px;}
+  .gauge-center .rate{color:var(--green-dark); font-weight:800; font-size:12px; margin-top:2px;}
+
+  .targets-panel{background:var(--card); border-radius:var(--radius); border:1px solid #ECF1EC; box-shadow:0 2px 8px rgba(34,48,63,0.07); overflow:hidden; margin:0 16px 14px;}
+  .targets-panel .panel-header{background:linear-gradient(90deg,#002D72,var(--green-dark)); font-size:13px;}
+  .target-row{display:flex; justify-content:space-between; align-items:center; padding:11px 14px; border-bottom:1px solid #F1F4F1; font-size:12px;}
+  .target-row:last-child{border-bottom:none;}
+  .target-row .name{color:var(--ink); font-weight:600; display:flex; align-items:center; gap:6px;}
+  .target-row .val{font-weight:800; color:var(--green-dark); white-space:nowrap;}
+
+  .sdg-strip{
+    background:var(--card); border-radius:var(--radius); border:1px solid #ECF1EC; box-shadow:0 2px 8px rgba(34,48,63,0.07);
+    padding:14px; margin:0 16px 8px;
+  }
+  .sdg-strip .title{font-size:11px; font-weight:800; color:var(--ink); margin-bottom:10px;}
+  .sdg-icons{display:flex; gap:8px; flex-wrap:wrap; margin-bottom:10px;}
+  .sdg{width:38px;height:38px;border-radius:8px; color:#fff; font-size:10px; font-weight:800; display:flex; align-items:center; justify-content:center;}
+  .sdg-strip .foot{font-size:10.5px; font-weight:700; color:var(--green-dark);}
+</style>
+</head>
+<body>
+
+  <div class="header">
+    <div class="titleblock">
+      <div class="leaf">💻</div>
+      <div>
+        <h1>Infosys ESG</h1>
+        <p>Sustainability &amp; Governance · FY 2025-26</p>
+      </div>
+    </div>
+    <div class="meta">
+      <div>NSE: INFY</div>
+      <div>Carbon Neutral 7 Yrs</div>
+      <div>81.8% Renewable</div>
+      <div>Net Zero by 2040</div>
+    </div>
+  </div>
+
+  <div class="section-title">Key Metrics</div>
+  <div class="scorecards">
+    <div class="scorecard">
+      <div class="icon" style="background:var(--green-bg);color:var(--green-dark);">⚡</div>
+      <div class="label">Renewable Energy Use</div>
+      <div class="score">81.8<small>%</small></div>
+      <div class="rating">Global Ops</div>
+      <div class="delta up">FY 2025-26</div>
+    </div>
+    <div class="scorecard">
+      <div class="icon" style="background:var(--blue-bg);color:var(--blue);">♻️</div>
+      <div class="label">Carbon Neutral Streak</div>
+      <div class="score">7<small> Yrs</small></div>
+      <div class="rating">Since 2020</div>
+      <div class="delta up">30 Yrs Ahead</div>
+    </div>
+    <div class="scorecard">
+      <div class="icon" style="background:#F1EBFB;color:var(--purple);">🔆</div>
+      <div class="label">Solar Capacity</div>
+      <div class="score">62.4<small> MWp</small></div>
+      <div class="rating">Installed</div>
+      <div class="delta up">FY 2025-26</div>
+    </div>
+    <div class="scorecard">
+      <div class="icon" style="background:var(--gold-bg);color:var(--gold);">🏢</div>
+      <div class="label">Zero Waste Campuses</div>
+      <div class="score">46<small>%</small></div>
+      <div class="rating">TRUE Certified</div>
+      <div class="delta up">Owned Campuses</div>
+    </div>
+    <div class="scorecard">
+      <div class="icon" style="background:#E6F7F1;color:#0E8C6B;">₹</div>
+      <div class="label">Market Cap</div>
+      <div class="score" style="font-size:16px;">₹4.38L Cr</div>
+      <div class="rating">Jul 2026</div>
+      <div class="delta up">NSE / BSE</div>
+    </div>
+    <div class="scorecard">
+      <div class="icon" style="background:var(--gold-bg);color:var(--gold);">📈</div>
+      <div class="label">Net Profit FY26</div>
+      <div class="score" style="font-size:16px;">₹29,440<small> Cr</small></div>
+      <div class="rating">Consolidated</div>
+      <div class="delta up">▲ Q4 +20.8%</div>
+    </div>
+  </div>
+
+  <div class="section-title">Environment</div>
+  <div class="panel">
+    <div class="panel-header env">🌿 Environment KPIs</div>
+    <div class="panel-body">
+      <div class="kpirow">
+        <div class="kpi"><div class="t">Renewable Energy Use</div><div class="v">81.8%</div><div class="d up">Global, FY26</div></div>
+        <div class="kpi"><div class="t">Solar Capacity</div><div class="v">62.42<small> MWp</small></div><div class="d up">Installed</div></div>
+        <div class="kpi"><div class="t">Saplings Planted</div><div class="v">14<small>M</small></div><div class="d up">FY 2025-26</div></div>
+        <div class="kpi"><div class="t">Water-Holding Capacity</div><div class="v">4.3<small>B L</small></div><div class="d up">Lake Rejuvenation</div></div>
+      </div>
+      <div>
+        <div class="chart-title">Renewable Energy Usage Trend (%, Global)</div>
+        <div class="chart-box"><canvas id="envBar"></canvas></div>
+      </div>
+      <div>
+        <div class="chart-title">TRUE Zero Waste Certified Campuses</div>
+        <div class="donut-box">
+          <canvas id="envDonut"></canvas>
+          <div class="donut-center"><b>46%</b><span>Certified</span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="section-title">Governance</div>
+  <div class="panel">
+    <div class="panel-header gov">🏛 Governance KPIs</div>
+    <div class="panel-body">
+      <div class="kpirow">
+        <div class="kpi"><div class="t">Carbon Neutral Track Record</div><div class="v">7<small> Yrs</small></div><div class="d up">Since 2020</div></div>
+        <div class="kpi"><div class="t">Sustainability Revenue</div><div class="v">36%</div><div class="d up">Of Total Revenue</div></div>
+        <div class="kpi"><div class="t">AI-Enabled Workforce</div><div class="v">84%</div><div class="d up">FY 2025-26</div></div>
+        <div class="kpi"><div class="t">Top Employer Cert.</div><div class="v">20<small> Countries</small></div><div class="d up">FY 2025-26</div></div>
+      </div>
+      <div>
+        <div class="chart-title">FY26 Financial Performance (₹ '000 Cr)</div>
+        <div class="chart-box"><canvas id="govBar"></canvas></div>
+      </div>
+      <div>
+        <div class="chart-title">Sustainability-Linked Revenue Share</div>
+        <div class="donut-box">
+          <canvas id="govDonut"></canvas>
+          <div class="donut-center"><b>36%</b><span>Sustainable</span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="section-title">Social &amp; Economic</div>
+  <div class="panel">
+    <div class="panel-header soc">👥 Social &amp; Economic KPIs</div>
+    <div class="panel-body">
+      <div class="kpirow">
+        <div class="kpi"><div class="t">Employees (Global)</div><div class="v">3.29<small>L</small></div><div class="d up">FY 2025-26</div></div>
+        <div class="kpi"><div class="t">Countries of Operation</div><div class="v">59</div><div class="d up">290 Offices</div></div>
+        <div class="kpi"><div class="t">Women Workforce Target</div><div class="v">45<small>%</small></div><div class="d up">ESG Vision 2030</div></div>
+        <div class="kpi"><div class="t">Q4 FY26 Net Profit</div><div class="v">₹8,501<small> Cr</small></div><div class="d up">▲ 20.8% YoY</div></div>
+        <div class="kpi"><div class="t">Final Dividend / Share</div><div class="v">₹25</div><div class="d up">FY26</div></div>
+        <div class="kpi"><div class="t">Net Zero Target</div><div class="v">2040</div><div class="d up">Full Value Chain</div></div>
+      </div>
+      <div>
+        <div class="chart-title">PAT: Q4 FY26 vs Full Year FY26 (₹ '000 Cr)</div>
+        <div class="chart-box"><canvas id="socBar"></canvas></div>
+      </div>
+      <div>
+        <div class="chart-title">AI-Enabled Workforce Coverage</div>
+        <div class="donut-box">
+          <canvas id="socDonut"></canvas>
+          <div class="donut-center"><b>84%</b><span>AI-Enabled</span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="section-title">Progress</div>
+  <div class="gauge-panel">
+    <h3>Renewable Energy Progress</h3>
+    <div class="gauge-box">
+      <div class="inner">
+        <canvas id="gauge"></canvas>
+        <div class="gauge-center"><b>82</b><small>/100</small><div class="rate">Near Target</div></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="targets-panel">
+    <div class="panel-header">ESG Vision 2030 — Progress</div>
+    <div class="target-row"><span class="name">🌍 Net Zero (Value Chain)</span><span class="val">By 2040</span></div>
+    <div class="target-row"><span class="name">♻️ Carbon Neutral Streak</span><span class="val">7 Yrs✓</span></div>
+    <div class="target-row"><span class="name">⚡ Renewable Energy Usage</span><span class="val">81.8%</span></div>
+    <div class="target-row"><span class="name">🏢 TRUE Zero Waste Campuses</span><span class="val">46%</span></div>
+    <div class="target-row"><span class="name">👩‍💼 Women Workforce Target</span><span class="val">45%</span></div>
+    <div class="target-row"><span class="name">💰 Sustainability Revenue Share</span><span class="val">36%</span></div>
+  </div>
+
+  <div class="sdg-strip">
+    <div class="title">Our Contribution to the SDGs</div>
+    <div class="sdg-icons">
+      <div class="sdg" style="background:#C5192D;">4</div>
+      <div class="sdg" style="background:#FF3A21;">5</div>
+      <div class="sdg" style="background:#A21942;">8</div>
+      <div class="sdg" style="background:#FD6925;">9</div>
+      <div class="sdg" style="background:#DD1367;">10</div>
+      <div class="sdg" style="background:#BF8B2E;">12</div>
+      <div class="sdg" style="background:#3F7E44;">13</div>
+      <div class="sdg" style="background:#56C02B;">15</div>
+      <div class="sdg" style="background:#19486A;">17</div>
+    </div>
+    <div class="foot">Climate Positivity • Digital Skilling • Responsible AI</div>
+  </div>
+
+<script>
+Chart.defaults.font.family = "'Poppins', Arial, sans-serif";
+const green = '#1E7B34', navy = '#002D72', gold = '#C98A1C', grey = '#C7D0D8', blue = '#0072CE';
+
+function donutLabeled(id, labels, data, colors, suffix){
+  new Chart(document.getElementById(id), {
+    type:'doughnut',
+    data:{ labels, datasets:[{ data, backgroundColor:colors, borderWidth:2, borderColor:'#fff' }] },
+    options:{
+      responsive:true, maintainAspectRatio:false, cutout:'64%',
+      plugins:{
+        legend:{ position:'bottom', labels:{ boxWidth:9, font:{ size:10 }, padding:8 } },
+        datalabels:{
+          color:'#fff',
+          font:{ size:11, weight:'700' },
+          formatter:(value)=> value + (suffix || ''),
+          textStrokeColor:'rgba(0,0,0,0.35)',
+          textStrokeWidth:2
+        }
+      }
+    },
+    plugins:[ChartDataLabels]
+  });
+}
+
+new Chart(document.getElementById('envBar'), {
+  type:'bar',
+  data:{
+    labels:['FY 2023-24','FY 2025-26'],
+    datasets:[{ data:[75.0,81.8], backgroundColor:[grey,green], borderRadius:6, maxBarThickness:60 }]
+  },
+  options:{
+    responsive:true, maintainAspectRatio:false,
+    plugins:{ legend:{ display:false }, tooltip:{ callbacks:{ label: c => c.raw + '%' } },
+      datalabels:{ anchor:'end', align:'top', color:'#22303F', font:{ size:11, weight:'700' }, formatter:v=>v+'%' } },
+    scales:{ y:{ max:100, ticks:{ font:{ size:10 } }, grid:{ color:'#EEF2EE' } }, x:{ ticks:{ font:{ size:11 } }, grid:{ display:false } } }
+  },
+  plugins:[ChartDataLabels]
+});
+
+donutLabeled('envDonut', ['TRUE Certified','Other Campuses'], [46,54], [green, grey], '%');
+
+new Chart(document.getElementById('govBar'), {
+  type:'bar',
+  data:{
+    labels:['Revenue','Net Profit','FCF'],
+    datasets:[{ data:[178.65,29.44,33.10], backgroundColor:gold, borderRadius:6, maxBarThickness:44 }]
+  },
+  options:{
+    responsive:true, maintainAspectRatio:false,
+    plugins:{ legend:{ display:false }, tooltip:{ callbacks:{ label: c => '₹' + c.raw + 'K Cr' } },
+      datalabels:{ anchor:'end', align:'top', color:'#22303F', font:{ size:10, weight:'700' }, formatter:v=>'₹'+v+'K' } },
+    scales:{ y:{ ticks:{ font:{ size:10 } }, grid:{ color:'#EEF2EE' } }, x:{ ticks:{ font:{ size:10 } }, grid:{ display:false } } }
+  },
+  plugins:[ChartDataLabels]
+});
+
+donutLabeled('govDonut', ['Sustainability-Linked','Other Revenue'], [36,64], [navy, grey], '%');
+
+new Chart(document.getElementById('socBar'), {
+  type:'bar',
+  data:{
+    labels:['Q4 FY26','Full Year FY26'],
+    datasets:[{ data:[8.50,29.44], backgroundColor:blue, borderRadius:6, maxBarThickness:60 }]
+  },
+  options:{
+    responsive:true, maintainAspectRatio:false,
+    plugins:{ legend:{ display:false }, tooltip:{ callbacks:{ label: c => '₹' + c.raw + 'K Cr' } },
+      datalabels:{ anchor:'end', align:'top', color:'#22303F', font:{ size:11, weight:'700' }, formatter:v=>'₹'+v+'K' } },
+    scales:{ y:{ ticks:{ callback:v => '₹'+v+'K', font:{ size:10 } }, grid:{ color:'#EEF2EE' } }, x:{ ticks:{ font:{ size:11 } }, grid:{ display:false } } }
+  },
+  plugins:[ChartDataLabels]
+});
+
+donutLabeled('socDonut', ['AI-Enabled','Not Yet Enabled'], [84,16], [navy, grey], '%');
+
+new Chart(document.getElementById('gauge'), {
+  type:'doughnut',
+  data:{
+    datasets:[{
+      data:[82,18],
+      backgroundColor:[green,'#E7ECEF'],
+      borderWidth:0,
+      circumference:180,
+      rotation:270
+    }]
+  },
+  options:{
+    responsive:true, maintainAspectRatio:false, cutout:'70%',
+    plugins:{ legend:{ display:false }, tooltip:{ enabled:false } }
+  }
+});
+</script>
+</body>
+</html>
